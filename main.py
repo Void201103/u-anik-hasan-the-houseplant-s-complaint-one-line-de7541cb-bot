@@ -35,24 +35,52 @@ import os
 LINE = "Day seven, no water. You wrote 'water me' on your hand Monday. The ink outlived me."
 
 
+MAX_CHARS = 140
+MAX_WORDS = 20
+EXPECTED_SENTENCES = 3
+
+
 def validate_line(text: str) -> None:
-    """Gate: UTF-8 text, 1-140 characters, at most 20 words, one line."""
-    assert 1 <= len(text) <= 140, f"line must be 1-140 chars, got {len(text)}"
-    assert len(text.split()) <= 20, f"line must be at most 20 words, got {len(text.split())}"
-    assert text.strip() == text and text.strip(), "line must not be only whitespace"
-    assert "\n" not in text, "line must be a single line"
+    """Gate: UTF-8 text, 1-140 characters, at most 20 words, one line,
+    exactly three sentences, ends with a full stop. Collects every
+    violation first so a bad line reports all of them at once."""
+    violations = []
+    if not 1 <= len(text) <= MAX_CHARS:
+        violations.append(f"line must be 1-{MAX_CHARS} chars, got {len(text)}")
+    words = text.split()
+    if len(words) > MAX_WORDS:
+        violations.append(f"line must be at most {MAX_WORDS} words, got {len(words)}")
+    if text.strip() != text or not text.strip():
+        violations.append("line must not be only whitespace")
+    if "\n" in text:
+        violations.append("line must be a single line")
+    sentences = [s for s in text.split(".") if s.strip()]
+    if len(sentences) != EXPECTED_SENTENCES:
+        violations.append(
+            f"line must have {EXPECTED_SENTENCES} sentences, got {len(sentences)}"
+        )
+    if not text.endswith("."):
+        violations.append("line must end with a full stop")
+    if violations:
+        raise ValueError("; ".join(violations))
 
 
 OUTPUT_PATH = "/output/entry.txt"
 
 
-def main() -> None:
-    text = LINE
+def build_output(text: str, path: str = OUTPUT_PATH) -> int:
+    """Validate the line, then write it verbatim to path. Returns the
+    number of characters written; the file holds the line only, no
+    trailing newline, so its bytes are exactly the line itself."""
     validate_line(text)
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
-        f.write(text)
-    print(f"wrote {len(text)} chars to {OUTPUT_PATH}")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        return f.write(text)
+
+
+def main() -> None:
+    chars = build_output(LINE)
+    print(f"wrote {chars} chars to {OUTPUT_PATH}")
 
 
 if __name__ == "__main__":
